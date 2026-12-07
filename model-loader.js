@@ -6,10 +6,10 @@ window.loadPrivateHouse = async function(token, progress) {
   const raw = Uint8Array.from(atob(token.replace(/-/g,'+').replace(/_/g,'/')+'='), c=>c.charCodeAt(0));
   const key = await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
   async function get(url) {const r=await fetch(url,{referrerPolicy:'no-referrer'});if(!r.ok)throw new Error('Không tải được dữ liệu ('+r.status+').');return r;}
-  const manifest=await (await get('model/manifest.json')).json();
+  const manifest=await (await get('manifest.json')).json();
   const model=new Uint8Array(manifest.size);let loaded=0;
   for (const part of manifest.parts) {
-    const packed=new Uint8Array(await (await get(part.file)).arrayBuffer());
+    const packed=new Uint8Array(await (await get(part.file.split('/').pop())).arrayBuffer());
     let compressed;try {compressed=await crypto.subtle.decrypt({name:'AES-GCM',iv:packed.subarray(0,12)},key,packed.subarray(12));} catch(e) {throw new Error('Mã mở nhà không đúng hoặc dữ liệu tải về bị lỗi.');}
     const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
     const decoded=new Uint8Array(await new Response(stream).arrayBuffer());
